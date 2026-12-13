@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  push:
+    branches: [main, v2]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - name: sync round-trip into a scratch demo
+        run: |
+          mkdir -p "$RUNNER_TEMP/demo"
+          node sync.mjs "$RUNNER_TEMP/demo"
+          node sync.mjs "$RUNNER_TEMP/demo" --check
+          node sync.mjs "$RUNNER_TEMP/demo" --legacy
+          node sync.mjs "$RUNNER_TEMP/demo" --legacy --check
