@@ -93,6 +93,18 @@ GitHub renders Mermaid and `<details>`, which is how it stays interactive.
 
 No emojis as decoration. Plain, specific sentences. No em dashes in prose.
 
+## Lessons from the pilot (demo-invoice-reader v2)
+
+The first rebuilt demo is the reference implementation. Copy its files rather than reinventing them:
+
+- `dev/vite-api.ts`: serves `api/*.ts` in-process under `vite` and `vite preview` with Web `Request`/`Response`, the same contract as Vercel. No `vercel dev` needed.
+- `api/<action>.ts` exports `createHandler(deps)` plus `GET`/`POST`; the model call, budget and env are injected so every failure path is tested without a network.
+- Code that runs inside a function (`api/`, `server/`, `src/core/`, `src/harbour/`) imports with explicit `.js` extensions, because Vercel compiles each file to ESM on its own. Browser-only code (`src/app/`, `src/ui/`) may import without extensions.
+- TypeScript 6.x, not 7: `@vercel/node` relies on the JavaScript compiler API.
+- `playwright.config.ts` runs desktop 1440 and mobile 375 against `vite preview` with `DEMO_LIVE_READS=false`; `e2e/media.spec.ts` (`npm run media`) regenerates the README captures and `public/og.png` from the running app, so screenshots are always real.
+- `src/ui/Frame.tsx` (TopBar, Hero, Footer), the small UI kit next to it, the no-flash theme script in `index.html`, and `public/favicon.svg`.
+- Vendored Harbour data lives in `src/harbour/` (`node ../harbour-data/sync.mjs .`); CI checks drift by checking out harbour-data next to the demo and running `--check`. Biome ignores `src/harbour/`.
+
 ## Definition of done
 
 - `npm ci && npm run typecheck && npm run lint && npm test && npm run build` passes locally and in CI.

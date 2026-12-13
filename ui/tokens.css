@@ -71,9 +71,9 @@
   --color-crit: var(--crit);
   --color-chip: var(--chip);
   --color-chip-fg: var(--chip-fg);
-  --font-sans: "Geist", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, monospace;
-  --font-display: "Bricolage Grotesque", "Avenir Next", system-ui, sans-serif;
+  --font-sans: "Geist", "Geist Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "Geist Mono", "Geist Mono Variable", ui-monospace, "SF Mono", Menlo, monospace;
+  --font-display: "Bricolage Grotesque", "Bricolage Grotesque Variable", "Avenir Next", system-ui, sans-serif;
   --radius-card: 14px;
   --shadow-card: var(--shadow-card);
   --shadow-float: var(--shadow-float);
