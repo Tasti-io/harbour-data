@@ -11,9 +11,41 @@
  * `pay` is how they are paid: hourly staff are on the clock, salaried managers are
  * not, which is how most groups decide who is in the pool by default.
  */
+import type { SiteId } from "./group.js";
+
 export const LEGAL_NAME = "Harbour & Co Hospitality Ltd.";
 
-export const ROLES = {
+export type RoleId =
+  "server" | "bartender" | "barista" | "host" | "runner" | "sous-chef" | "cook" | "prep" | "dish" | "manager" | "owner";
+
+/** Front of house, back of house, or management. */
+export type Side = "foh" | "boh" | "mgmt";
+
+export interface Role {
+  readonly label: string;
+  readonly side: Side;
+}
+
+/** Staff ids: E + site digit + two digits (E101 to E410); E001 is the owner. */
+export type StaffId = `E${number}`;
+/** `hourly` staff are on the clock; `salary` managers are not; the owner draws as an owner. */
+export type PayKind = "hourly" | "salary" | "owner";
+/** A `director` of the corporation, which matters for BC tip pooling (ESA s.30.4). */
+export type EmploymentKind = "employee" | "director";
+
+export interface Staff {
+  readonly id: StaffId;
+  readonly name: string;
+  /** Home room. */
+  readonly site: SiteId;
+  readonly role: RoleId;
+  readonly pay: PayKind;
+  readonly kind: EmploymentKind;
+  /** Other rooms this person also works shifts at. */
+  readonly alsoAt?: readonly SiteId[];
+}
+
+export const ROLES: Readonly<Record<RoleId, Role>> = {
   server: { label: "Server", side: "foh" },
   bartender: { label: "Bartender", side: "foh" },
   barista: { label: "Barista", side: "foh" },
@@ -27,9 +59,17 @@ export const ROLES = {
   owner: { label: "Owner", side: "mgmt" },
 };
 
-const P = (id, name, site, role, pay = "hourly", extra = {}) => ({ id, name, site, role, pay, kind: "employee", ...extra });
+const P = (
+  id: StaffId,
+  name: string,
+  site: SiteId,
+  role: RoleId,
+  pay: PayKind = "hourly",
+  extra: Pick<Staff, "alsoAt"> = {},
+): Staff => ({ id, name, site, role, pay, kind: "employee", ...extra });
 
-export const STAFF = [
+// biome-ignore format: one person per line reads as a staff list
+export const STAFF: readonly Staff[] = [
   // Harbour Street, the flagship room
   P("E101", "Alana Reyes", "harbour", "manager", "salary"),
   P("E102", "Maya Rossi", "harbour", "server"),
@@ -86,5 +126,6 @@ export const STAFF = [
   { id: "E001", name: "Daniel Okafor", site: "harbour", role: "owner", pay: "owner", kind: "director" },
 ];
 
-const BY_ID = new Map(STAFF.map((s) => [s.id, s]));
-export const person = (id) => BY_ID.get(id) ?? null;
+const BY_ID = new Map<string, Staff>(STAFF.map((s) => [s.id, s]));
+/** Look a person up by id; `null` if there is no such person. */
+export const person = (id: string): Staff | null => BY_ID.get(id) ?? null;

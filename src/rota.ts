@@ -9,10 +9,26 @@
  *
  * Times are minutes after midnight, local time in Vancouver.
  */
-export const hm = (h, m = 0) => h * 60 + m;
+import type { SiteId } from "./group.js";
+import type { RoleId } from "./staff.js";
+import { type Cents, cents, hm, type Minutes } from "./types.js";
+
+/** Opening and closing time for one day. */
+export type OpeningHours = readonly [open: Minutes, close: Minutes];
+
+/** The four rotas a week runs: Monday to Thursday, Friday, Saturday, Sunday. */
+export type DayKind = "wk" | "fri" | "sat" | "sun";
+export const DAY_KINDS: readonly DayKind[] = ["wk", "fri", "sat", "sun"];
+
+/** One line of a rota: this many people in this role, from start to end. */
+export type Shift = readonly [role: RoleId, start: Minutes, end: Minutes, count: number];
+
+/** A site's rota for each day kind. */
+export type SiteRota = Readonly<Record<DayKind, readonly Shift[]>>;
+export type Rota = Readonly<Record<SiteId, SiteRota>>;
 
 /** Opening hours by JavaScript weekday, 0 = Sunday. Same for every room, as on the Avo venue page. */
-export const OPEN_BY_DOW = [
+export const OPEN_BY_DOW: readonly OpeningHours[] = [
   [hm(8), hm(16)], // Sunday
   [hm(7), hm(17)], // Monday
   [hm(7), hm(17)], // Tuesday
@@ -22,15 +38,16 @@ export const OPEN_BY_DOW = [
   [hm(8), hm(21)], // Saturday
 ];
 
-/** Which rota a weekday runs. Monday to Thursday share one. */
-export const dayKind = (dow) => (dow === 5 ? "fri" : dow === 6 ? "sat" : dow === 0 ? "sun" : "wk");
+/** Which rota a weekday (0 = Sunday, see `DayOfWeek`) runs. Monday to Thursday share one. */
+export const dayKind = (dow: number): DayKind => (dow === 5 ? "fri" : dow === 6 ? "sat" : dow === 0 ? "sun" : "wk");
 
 /**
  * The rota a manager copies forward week after week: [role, start, end, count] per
  * site and day kind. Verbatim from demo-tips, so the people on Friday in the tips
  * demo are the people the Tomorrow tab is proposing to move.
  */
-export const ROTA = {
+// biome-ignore format: a rota is a table; one day per line keeps it one
+export const ROTA: Rota = {
   harbour: {
     wk: [["manager", hm(9), hm(17, 30), 1], ["server", hm(6, 30), hm(14, 30), 2], ["host", hm(6, 45), hm(14, 30), 1], ["runner", hm(7), hm(14), 1], ["sous-chef", hm(6), hm(14, 30), 1], ["cook", hm(6, 30), hm(14, 30), 1], ["prep", hm(6), hm(13), 1], ["dish", hm(7), hm(15), 1],
          ["server", hm(11), hm(17, 30), 2], ["bartender", hm(12), hm(17, 30), 1], ["runner", hm(11, 30), hm(17, 30), 1], ["cook", hm(11), hm(17, 30), 1], ["dish", hm(12), hm(17, 30), 1]],
@@ -68,9 +85,10 @@ export const ROTA = {
  * they share in the tip pool. The managers are salaried; their figure is the hourly
  * equivalent, used only to cost a day.
  */
-export const WAGES = {
-  server: 1900, host: 1900, runner: 1900,
-  barista: 1925, bartender: 1950,
-  dish: 1975, prep: 2050, cook: 2250, "sous-chef": 2600,
-  manager: 3000,
+// biome-ignore format: grouped by pay band
+export const WAGES: Readonly<Record<Exclude<RoleId, "owner">, Cents>> = {
+  server: cents(1900), host: cents(1900), runner: cents(1900),
+  barista: cents(1925), bartender: cents(1950),
+  dish: cents(1975), prep: cents(2050), cook: cents(2250), "sous-chef": cents(2600),
+  manager: cents(3000),
 };
